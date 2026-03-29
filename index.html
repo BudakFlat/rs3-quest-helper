@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quest Helper</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet">
+
+<!-- Alt1 library (CDN — works inside Alt1 browser) -->
+<script src="https://runeapps.org/js/alt1lib.js"></script>
+
+<style>
+  :root {
+    --bg-base:        #0d0e10;
+    --bg-panel:       #13151a;
+    --bg-card:        #1a1d24;
+    --bg-hover:       #20242e;
+    --border:         #2a2e3a;
+    --border-bright:  #3d4255;
+    --gold:           #c9a84c;
+    --gold-light:     #e8c96e;
+    --gold-dim:       #7a6028;
+    --green:          #4caf6e;
+    --green-dim:      #2a5c3a;
+    --red:            #c94c4c;
+    --blue:           #4c8ec9;
+    --text-primary:   #d4c9a8;
+    --text-secondary: #8a8070;
+    --text-muted:     #4a4540;
+    --highlight-glow: rgba(201,168,76,0.18);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg-base);
+    color: var(--text-primary);
+    font-family: 'Crimson Pro', Georgia, serif;
+    font-size: 13px;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    user-select: none;
+  }
+
+  /* ── TITLE BAR ── */
+  #titlebar {
+    background: linear-gradient(180deg, #1e1f26 0%, #14151b 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .tb-icon {
+    width: 16px; height: 16px;
+    background: radial-gradient(circle at 40% 35%, var(--gold-light), var(--gold-dim));
+    border-radius: 50%;
+    border: 1px solid var(--gold);
+    box-shadow: 0 0 6px rgba(201,168,76,0.4);
+    flex-shrink: 0;
+  }
+  #titlebar h1 {
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--gold);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    flex: 1;
+  }
+  #status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    border: 1px solid var(--border-bright);
+    transition: background 0.3s, box-shadow 0.3s;
+  }
+  #status-dot.active {
+    background: var(--green);
+    box-shadow: 0 0 5px rgba(76,175,110,0.6);
+  }
+  #status-dot.dialog {
+    background: var(--gold);
+    box-shadow: 0 0 5px rgba(201,168,76,0.6);
+  }
+
+  /* ── QUEST SELECTOR ── */
+  #quest-bar {
+    padding: 6px 8px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  #quest-bar label {
+    font-family: 'Cinzel', serif;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  #quest-select {
+    flex: 1;
+    background: var(--bg-base);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--text-primary);
+    font-family: 'Crimson Pro', serif;
+    font-size: 12px;
+    padding: 3px 6px;
+    outline: none;
+    cursor: pointer;
+  }
+  #quest-select:focus { border-color: var(--gold-dim); }
+  #quest-select option { background: var(--bg-card); }
+
+  /* ── STEP TRACKER ── */
+  #step-panel {
+    flex-shrink: 0;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+  }
+  .step-header {
+    font-family: 'Cinzel', serif;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+  #current-step-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--gold);
+    padding: 6px 8px;
+    border-radius: 0 2px 2px 0;
+    font-size: 12px;
+    color: var(--text-primary);
+    line-height: 1.5;
+    min-height: 36px;
+  }
+  #current-step-box .step-num {
+    font-family: 'Cinzel', serif;
+    font-size: 9px;
+    color: var(--gold);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+  #step-nav {
+    display: flex;
+    gap: 5px;
+    margin-top: 6px;
+  }
+  .step-btn {
+    flex: 1;
+    padding: 3px 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--text-secondary);
+    font-family: 'Cinzel', serif;
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.1s, border-color 0.1s, color 0.1s;
+  }
+  .step-btn:hover { background: var(--bg-hover); border-color: var(--border-bright); color: var(--text-primary); }
+  .step-btn.done-btn { border-color: var(--green-dim); color: var(--green); }
+  .step-btn.done-btn:hover { background: rgba(76,175,110,0.08); }
+
+  /* ── CHATBOX LIVE READER ── */
+  #chatbox-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #chat-header {
+    padding: 5px 10px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  #chat-header span {
+    font-family: 'Cinzel', serif;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  #scan-badge {
+    font-family: 'Cinzel', serif;
+    font-size: 8px;
+    padding: 1px 6px;
+    border-radius: 10px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  #scan-badge.scanning {
+    border-color: var(--gold-dim);
+    color: var(--gold);
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+
+  #dialog-box {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  #dialog-box::-webkit-scrollbar { width: 4px; }
+  #dialog-box::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  #no-dialog {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--text-muted);
+    font-style: italic;
+    font-size: 12px;
+    padding: 20px;
+    text-align: center;
+    line-height: 1.6;
+  }
+  #no-dialog .idle-icon { font-size: 22px; opacity: 0.3; }
+
+  .dialog-option {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 6px 10px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    transition: background 0.15s, border-color 0.15s;
+    cursor: default;
+    animation: slideIn 0.2s ease both;
+  }
+  .dialog-option .opt-num {
+    font-family: 'Cinzel', serif;
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--text-muted);
+    min-width: 14px;
+    margin-top: 2px;
+  }
+  .dialog-option .opt-text {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+    flex: 1;
+  }
+  .dialog-option .opt-tag {
+    font-family: 'Cinzel', serif;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 2px 5px;
+    border-radius: 2px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  /* HIGHLIGHTED = correct quest option */
+  .dialog-option.highlight {
+    background: var(--highlight-glow);
+    border-color: var(--gold);
+    box-shadow: 0 0 10px rgba(201,168,76,0.15), inset 0 0 8px rgba(201,168,76,0.06);
+    animation: slideIn 0.2s ease both, glowPulse 2s ease-in-out infinite;
+  }
+  .dialog-option.highlight .opt-num { color: var(--gold); }
+  .dialog-option.highlight .opt-text { color: var(--text-primary); font-weight: 600; }
+  .dialog-option.highlight .opt-tag {
+    background: rgba(201,168,76,0.15);
+    border: 1px solid var(--gold-dim);
+    color: var(--gold);
+  }
+  .dialog-option:not(.highlight) .opt-tag {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+
+  /* ── NPC SPEECH BOX ── */
+  .npc-speech {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 6px 10px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    font-style: italic;
+    margin-bottom: 4px;
+    animation: slideIn 0.2s ease both;
+  }
+  .npc-speech .npc-name {
+    font-family: 'Cinzel', serif;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--gold-dim);
+    font-style: normal;
+    margin-bottom: 3px;
+  }
+
+  /* ── ALT1 STATUS BAR ── */
+  #status-bar {
+    padding: 4px 10px;
+    background: var(--bg-base);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  #status-text {
+    font-size: 10px;
+    color: var(--text-muted);
+    font-style: italic;
+  }
+  #status-text.ok { color: var(--green); font-style: normal; }
+  #status-text.warn { color: var(--gold); font-style: normal; }
+  #status-text.err { color: var(--red); font-style: normal; }
+  #scan-interval-label {
+    font-family: 'Cinzel', serif;
+    font-size: 9px;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+  }
+
+  @keyframes slideIn {
+    from { opacity:0; transform: translateY(3px); }
+    to   { opacity:1; transform: translateY(0); }
+  }
+  @keyframes glowPulse {
+    0%,100% { box-shadow: 0 0 10px rgba(201,168,76,0.15), inset 0 0 8px rgba(201,168,76,0.06); }
+    50%      { box-shadow: 0 0 16px rgba(201,168,76,0.30), inset 0 0 12px rgba(201,168,76,0.12); }
+  }
+  @keyframes pulse {
+    0%,100% { opacity:1; }
+    50%      { opacity:0.5; }
+  }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- TITLE BAR -->
+<div id="titlebar">
+  <div class="tb-icon"></div>
+  <h1>Quest Dialogue Helper</h1>
+  <div id="status-dot"></div>
+</div>
+
+<!-- QUEST SELECTOR -->
+<div id="quest-bar">
+  <label>Quest</label>
+  <select id="quest-select" onchange="setQuest(this.value)">
+    <option value="">— Select a quest —</option>
+    <option value="restless_ghost">The Restless Ghost</option>
+    <option value="cooks_assistant">Cook's Assistant</option>
+    <option value="imp_catcher">Imp Catcher</option>
+    <option value="romeo_juliet">Romeo &amp; Juliet</option>
+    <option value="shield_arrav">Shield of Arrav</option>
+    <option value="ernest">Ernest the Chicken</option>
+    <option value="dragon_slayer">Dragon Slayer I</option>
+    <option value="plague_city">Plague City</option>
+  </select>
+</div>
+
+<!-- CURRENT STEP -->
+<div id="step-panel">
+  <div class="step-header">Current Step</div>
+  <div id="current-step-box">
+    <div style="color:var(--text-muted);font-style:italic;">Select a quest to begin tracking.</div>
+  </div>
+  <div id="step-nav" style="display:none;">
+    <button class="step-btn" onclick="prevStep()">◀ Prev</button>
+    <button class="step-btn done-btn" onclick="nextStep()">✓ Done → Next</button>
+  </div>
+</div>
+
+<!-- CHATBOX READER -->
+<div id="chatbox-section">
+  <div id="chat-header">
+    <span>Live Chatbox</span>
+    <span id="scan-badge">Idle</span>
+  </div>
+  <div id="dialog-box">
+    <div id="no-dialog">
+      <div class="idle-icon">💬</div>
+      <div>Waiting for an NPC dialogue to appear.<br>Talk to an NPC and dialogue options will highlight here.</div>
+    </div>
+  </div>
+</div>
+
+<!-- STATUS BAR -->
+<div id="status-bar">
+  <span id="status-text">Not connected to Alt1</span>
+  <span id="scan-interval-label"></span>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     QUEST DATA — dialogue trees per quest
+     Each step has:
+       npcLine   : what the NPC says (partial match)
+       correct   : the exact option text to highlight
+       options   : all options that might appear
+  ═══════════════════════════════════════════ -->
+<script>
+const QUESTS = {
+  restless_ghost: {
+    name: "The Restless Ghost",
+    steps: [
+      {
+        label: "Step 1 — Talk to Father Aereck",
+        hint: "Talk to Father Aereck in Lumbridge church.",
+        npcTrigger: ["aereck", "ghost", "trouble"],
+        correct: "Can you tell me about this ghost?",
+        options: [
+          "Can you tell me about this ghost?",
+          "I'll help you with your ghost problem.",
+          "I'm not interested in ghosts.",
+          "Goodbye."
+        ]
+      },
+      {
+        label: "Step 2 — Talk to Father Urhney",
+        hint: "Go to the Lumbridge Swamp and talk to Father Urhney.",
+        npcTrigger: ["urhney", "disturb", "amulet"],
+        correct: "Father Aereck sent me about a ghost.",
+        options: [
+          "Father Aereck sent me about a ghost.",
+          "Are you Father Urhney?",
+          "Do you sell anything?",
+          "Goodbye."
+        ]
+      },
+      {
+        label: "Step 2b — Obtain the Ghostspeak Amulet",
+        hint: "Ask Urhney for the ghostspeak amulet.",
+        npcTrigger: ["amulet", "speak", "give"],
+        correct: "Yes please, I need the amulet.",
+        options: [
+          "Yes please, I need the amulet.",
+          "I'll manage without it.",
+          "What does it do?",
+          "Goodbye."
+        ]
+      },
+      {
+        label: "Step 3 — Speak to the Ghost",
+        hint: "Wear the amulet and talk to the ghost in the graveyard.",
+        npcTrigger: ["skull", "peace", "rest", "coffin"],
+        correct: "I'll find your skull and bring it back.",
+        options: [
+          "I'll find your skull and bring it back.",
+          "Why are you haunting this place?",
+          "I cannot help you.",
+          "Goodbye."
+        ]
+      },
+      {
+        label: "Step 4 — Wizards' Tower",
+        hint: "Retrieve the skull from the Wizards' Tower basement.",
+        npcTrigger: ["tower", "basement", "skull"],
+        correct: "I need to get into the basement.",
+        options: [
+          "I need to get into the basement.",
+          "What's down there?",
+          "I'm just passing through.",
+          "Goodbye."
+        ]
+      }
+    ]
+  },
+  cooks_assistant: {
+    name: "Cook's Assistant",
+    steps: [
+      {
+        label: "Step 1 — Talk to the Cook",
+        hint: "Talk to the Cook in Lumbridge Castle kitchen.",
+        npcTrigger: ["cook", "cake", "duke", "birthday", "ingredients"],
+        correct: "What's wrong?",
+        options: [
+          "What's wrong?",
+          "Can you cook me something?",
+          "Do you have any quests?",
+          "Goodbye."
+        ]
+      },
+      {
+        label: "Step 1b — Accept the quest",
+        hint: "Accept the cook's request.",
+        npcTrigger: ["flour", "milk", "egg", "need", "help"],
+        correct: "I'll get those ingredients for you.",
+        options: [
+          "I'll get those ingredients for you.",
+          "That sounds too hard.",
+          "Can you make do without?",
+          "Goodbye."
+        ]
+      }
+    ]
+  },
+  imp_catcher: {
+    name: "Imp Catcher",
+    steps: [
+      {
+        label: "Step 1 — Talk to Wizard Mizgog",
+        hint: "Go to the top floor of the Wizards' Tower and talk to Wizard Mizgog.",
+        npcTrigger: ["mizgog", "beads", "imps", "stolen"],
+        correct: "I could try to get them back for you.",
+        options: [
+          "I could try to get them back for you.",
+          "What happened to your beads?",
+          "Why do you need them?",
+          "Goodbye."
+        ]
+      }
+    ]
+  },
+  romeo_juliet: {
+    name: "Romeo & Juliet",
+    steps: [
+      {
+        label: "Step 1 — Talk to Romeo",
+        hint: "Find Romeo in Varrock Square.",
+        npcTrigger: ["romeo", "juliet", "love", "capshaw"],
+        correct: "I'll take a message to Juliet for you.",
+        options: [
+          "I'll take a message to Juliet for you.",
+          "That sounds complicated.",
+          "Have you tried just talking to her?",
+          "Goodbye."
+        ]
+      },
+      {
+        label: "Step 2 — Talk to Juliet",
+        hint: "Find Juliet in the house northwest of Varrock Square.",
+        npcTrigger: ["juliet", "romeo", "father", "message"],
+        correct: "Romeo sent me with a message.",
+        options: [
+          "Romeo sent me with a message.",
+          "Are you Juliet?",
+          "Nice place you have here.",
+          "Goodbye."
+        ]
+      },
+      {
+        label: "Step 3 — Talk to Father Lawrence",
+        hint: "Speak to Father Lawrence in the Varrock church.",
+        npcTrigger: ["lawrence", "marry", "wedding", "potion"],
+        correct: "Can you help Romeo and Juliet?",
+        options: [
+          "Can you help Romeo and Juliet?",
+          "Are you a priest?",
+          "Can I confess my sins?",
+          "Goodbye."
+        ]
+      },
+      {
+        label: "Step 4 — Bring Apothecary's Potion",
+        hint: "Bring the potion from the Apothecary to Juliet.",
+        npcTrigger: ["potion", "apothecary", "sleep", "drink"],
+        correct: "The apothecary gave me this potion for you.",
+        options: [
+          "The apothecary gave me this potion for you.",
+          "Are you sure this is safe?",
+          "What will the potion do?",
+          "Goodbye."
+        ]
+      }
+    ]
+  },
+  shield_arrav: {
+    name: "Shield of Arrav",
+    steps: [
+      {
+        label: "Step 1 — Talk to Reldo",
+        hint: "Find Reldo in Varrock Palace library.",
+        npcTrigger: ["reldo", "shield", "arrav", "book", "history"],
+        correct: "Do you have a book about the Shield of Arrav?",
+        options: [
+          "Do you have a book about the Shield of Arrav?",
+          "Do you have any quests for me?",
+          "I'm looking for rare books.",
+          "Goodbye."
+        ]
+      },
+      {
+        label: "Step 2 — Join the Phoenix Gang",
+        hint: "Find Straven in the Phoenix Gang hideout.",
+        npcTrigger: ["straven", "gang", "join", "phoenix"],
+        correct: "I know you're the head of the Phoenix Gang.",
+        options: [
+          "I know you're the head of the Phoenix Gang.",
+          "Is this the Phoenix Gang?",
+          "I'm looking for work.",
+          "Goodbye."
+        ]
+      }
+    ]
+  },
+  ernest: {
+    name: "Ernest the Chicken",
+    steps: [
+      {
+        label: "Step 1 — Talk to Veronica",
+        hint: "Find Veronica outside Draynor Manor.",
+        npcTrigger: ["veronica", "ernest", "manor", "missing", "inside"],
+        correct: "I'll go and look for him.",
+        options: [
+          "I'll go and look for him.",
+          "What was he doing there?",
+          "Is the manor haunted?",
+          "Goodbye."
+        ]
+      },
+      {
+        label: "Step 2 — Talk to Professor Oddenstein",
+        hint: "Find Professor Oddenstein inside Draynor Manor.",
+        npcTrigger: ["oddenstein", "machine", "professor", "chicken", "fix"],
+        correct: "Can you change Ernest back?",
+        options: [
+          "Can you change Ernest back?",
+          "What happened to Ernest?",
+          "Are you a real professor?",
+          "Goodbye."
+        ]
+      },
+      {
+        label: "Step 2b — Get machine parts",
+        hint: "Obtain the pressure gauge, rubber tube, and oil can.",
+        npcTrigger: ["pressure", "gauge", "tube", "oil", "parts"],
+        correct: "I'll find the parts for your machine.",
+        options: [
+          "I'll find the parts for your machine.",
+          "Where do I find these parts?",
+          "This is too complicated.",
+          "Goodbye."
+        ]
+      }
+    ]
+  },
+  dragon_slayer: {
+    name: "Dragon Slayer I",
+    steps: [
+      {
+        label: "Step 1 — Talk to Guildmaster",
+        hint: "Talk to the Guildmaster in the Champions' Guild.",
+        npcTrigger: ["guildmaster", "guild", "champion", "crandor", "dragon"],
+        correct: "I'd like to take on a quest.",
+        options: [
+          "I'd like to take on a quest.",
+          "Tell me about the Champions' Guild.",
+          "What do I need to do?",
+          "Goodbye."
+        ]
+      },
+      {
+        label: "Step 2 — Talk to Duke Horacio",
+        hint: "Get an anti-dragon shield from Duke Horacio in Lumbridge.",
+        npcTrigger: ["horacio", "duke", "shield", "dragon", "lumbridge"],
+        correct: "I need an anti-dragon shield.",
+        options: [
+          "I need an anti-dragon shield.",
+          "Can I have a quest?",
+          "Tell me about Lumbridge.",
+          "Goodbye."
+        ]
+      }
+    ]
+  },
+  plague_city: {
+    name: "Plague City",
+    steps: [
+      {
+        label: "Step 1 — Talk to Edmond",
+        hint: "Speak to Edmond outside the west Ardougne wall.",
+        npcTrigger: ["edmond", "elena", "plague", "ardougne", "daughter"],
+        correct: "I'll help you find Elena.",
+        options: [
+          "I'll help you find Elena.",
+          "What happened to your daughter?",
+          "Is the plague real?",
+          "Goodbye."
+        ]
+      },
+      {
+        label: "Step 2 — Talk to Alrena",
+        hint: "Talk to Alrena (Edmond's wife) for help.",
+        npcTrigger: ["alrena", "wife", "tunnel", "dig", "help"],
+        correct: "How do we get into West Ardougne?",
+        options: [
+          "How do we get into West Ardougne?",
+          "Where is Elena being held?",
+          "What is the plague like?",
+          "Goodbye."
+        ]
+      }
+    ]
+  }
+};
+
+// ── STATE ──────────────────────────────
+let currentQuest = null;
+let currentStepIdx = 0;
+let isScanning = false;
+let scanTimer = null;
+let lastLines = [];
+
+// ── ALT1 SETUP ────────────────────────
+function initAlt1() {
+  const dot = document.getElementById('status-dot');
+  const statusText = document.getElementById('status-text');
+
+  if (typeof alt1 === 'undefined') {
+    statusText.textContent = 'Open in Alt1 for full functionality.';
+    statusText.className = 'warn';
+    dot.className = '';
+    // Still allow manual demo usage
+    return false;
+  }
+
+  // Request screen permission
+  if (!alt1.permissionPixel) {
+    statusText.textContent = 'Enable "Pixel" permission in Alt1 settings.';
+    statusText.className = 'warn';
+    return false;
+  }
+
+  statusText.textContent = 'Alt1 connected — ready.';
+  statusText.className = 'ok';
+  dot.classList.add('active');
+  return true;
+}
+
+// ── CHATBOX READER ────────────────────
+// Uses alt1lib's ChatBoxReader to pull lines from the RS3 chatbox region
+function startScanning() {
+  if (isScanning) return;
+  isScanning = true;
+  document.getElementById('scan-badge').textContent = 'Scanning';
+  document.getElementById('scan-badge').classList.add('scanning');
+
+  // 600ms poll — fast enough for dialogue, light on CPU
+  scanTimer = setInterval(readChatbox, 600);
+  document.getElementById('scan-interval-label').textContent = '600ms';
+}
+
+function stopScanning() {
+  isScanning = false;
+  clearInterval(scanTimer);
+  document.getElementById('scan-badge').textContent = 'Idle';
+  document.getElementById('scan-badge').classList.remove('scanning');
+  document.getElementById('scan-interval-label').textContent = '';
+}
+
+function readChatbox() {
+  if (!currentQuest) return;
+
+  // If Alt1 is not present, skip pixel reads (demo mode)
+  if (typeof alt1 === 'undefined' || !alt1.permissionPixel) {
+    return;
+  }
+
+  try {
+    // Capture the full RS3 window
+    const img = a1lib.captureHoldFullRs();
+    if (!img) return;
+
+    // Use alt1's built-in chatbox reader
+    const chatReader = new alt1lib.ChatBoxReader();
+    const found = chatReader.find(img);
+    if (!found) return;
+
+    // Read the lines from the chatbox
+    const lines = chatReader.read(img);
+    if (!lines || lines.length === 0) return;
+
+    const lineTexts = lines.map(l => l.text ? l.text.trim() : '').filter(Boolean);
+
+    // Detect if a dialogue/options interface is visible:
+    // RS3 dialogue options typically appear as numbered "1. ...", "2. ...", "3. ..."
+    const optionLines = lineTexts.filter(t => /^\d+\.\s/.test(t));
+    const npcLine    = lineTexts.find(t => !/^\d+\./.test(t) && t.length > 5);
+
+    if (optionLines.length >= 2) {
+      // We have dialogue options visible
+      document.getElementById('status-dot').classList.add('dialog');
+      displayDialogueOptions(npcLine, optionLines);
+    } else {
+      document.getElementById('status-dot').classList.remove('dialog');
+      // No dialogue active — show idle state if changed
+      if (lastLines.join() !== lineTexts.join()) {
+        showNoDialog();
+      }
+    }
+    lastLines = lineTexts;
+  } catch(e) {
+    // Silently swallow capture errors (window not focused etc)
+  }
+}
+
+// ── DISPLAY DIALOGUE OPTIONS ─────────
+function displayDialogueOptions(npcLine, rawOptions) {
+  const step = getCurrentStep();
+  const box = document.getElementById('dialog-box');
+  const noD = document.getElementById('no-dialog');
+
+  // Clean option text: strip leading "1. " prefix from RS3 chat
+  const options = rawOptions.map(o => o.replace(/^\d+\.\s*/, '').trim());
+
+  let html = '';
+
+  // NPC speech if detected
+  if (npcLine) {
+    html += `<div class="npc-speech">
+      <div class="npc-name">NPC</div>
+      ${escHtml(npcLine)}
+    </div>`;
+  }
+
+  options.forEach((opt, i) => {
+    const isCorrect = step && isCorrectOption(opt, step.correct);
+    html += `
+      <div class="dialog-option ${isCorrect ? 'highlight' : ''}">
+        <div class="opt-num">${i + 1}.</div>
+        <div class="opt-text">${escHtml(opt)}</div>
+        <div class="opt-tag">${isCorrect ? '✦ Quest' : 'Skip'}</div>
+      </div>`;
+  });
+
+  noD.style.display = 'none';
+  box.innerHTML = html;
+}
+
+// Fuzzy match: correct option vs detected option
+function isCorrectOption(detected, correct) {
+  if (!correct) return false;
+  const d = detected.toLowerCase().trim();
+  const c = correct.toLowerCase().trim();
+  // Exact match
+  if (d === c) return true;
+  // Contains majority of words
+  const cWords = c.split(' ').filter(w => w.length > 3);
+  const matches = cWords.filter(w => d.includes(w));
+  return matches.length >= Math.ceil(cWords.length * 0.6);
+}
+
+function showNoDialog() {
+  const box = document.getElementById('dialog-box');
+  box.innerHTML = `
+    <div id="no-dialog">
+      <div class="idle-icon">💬</div>
+      <div>Waiting for NPC dialogue.<br>Talk to an NPC and options will appear here.</div>
+    </div>`;
+}
+
+// ── DEMO MODE (no Alt1) ───────────────
+// When Alt1 is not present, inject a test dialogue so the UI is still useful
+function runDemo(stepOverride) {
+  const step = stepOverride || getCurrentStep();
+  if (!step) return;
+
+  const fakeOptions = step.options || [
+    step.correct,
+    "Not right now.",
+    "Can you explain more?",
+    "Goodbye."
+  ];
+
+  displayDialogueOptions("What brings you here, adventurer?", fakeOptions.map((o,i) => `${i+1}. ${o}`));
+}
+
+// ── QUEST / STEP LOGIC ───────────────
+function setQuest(key) {
+  stopScanning();
+  currentStepIdx = 0;
+  currentQuest = key ? QUESTS[key] : null;
+  renderStep();
+  showNoDialog();
+
+  if (currentQuest) {
+    startScanning();
+  }
+}
+
+function getCurrentStep() {
+  if (!currentQuest) return null;
+  return currentQuest.steps[currentStepIdx] || null;
+}
+
+function renderStep() {
+  const box = document.getElementById('current-step-box');
+  const nav = document.getElementById('step-nav');
+  const step = getCurrentStep();
+
+  if (!step) {
+    box.innerHTML = `<div style="color:var(--text-muted);font-style:italic;">
+      ${currentQuest ? '🎉 All steps complete!' : 'Select a quest to begin tracking.'}
+    </div>`;
+    nav.style.display = 'none';
+    return;
+  }
+
+  const total = currentQuest.steps.length;
+  box.innerHTML = `
+    <div class="step-num">Step ${currentStepIdx + 1} of ${total}</div>
+    <div>${escHtml(step.hint)}</div>
+    ${step.correct ? `<div style="margin-top:4px;font-size:11px;color:var(--gold-dim);">▶ Say: <em style="color:var(--gold)">${escHtml(step.correct)}</em></div>` : ''}
+  `;
+  nav.style.display = 'flex';
+}
+
+function nextStep() {
+  if (!currentQuest) return;
+  if (currentStepIdx < currentQuest.steps.length - 1) {
+    currentStepIdx++;
+    renderStep();
+    showNoDialog();
+  } else {
+    currentStepIdx = currentQuest.steps.length; // beyond last = complete
+    renderStep();
+  }
+}
+
+function prevStep() {
+  if (!currentQuest || currentStepIdx === 0) return;
+  currentStepIdx--;
+  renderStep();
+  showNoDialog();
+}
+
+// ── DEMO BUTTON (injected when no Alt1) ─
+function maybeShowDemoBtn() {
+  if (typeof alt1 !== 'undefined' && alt1.permissionPixel) return;
+  const bar = document.getElementById('quest-bar');
+  const btn = document.createElement('button');
+  btn.textContent = 'Demo';
+  btn.style.cssText = `
+    padding:3px 8px;background:var(--bg-card);border:1px solid var(--border-bright);
+    border-radius:2px;color:var(--gold);font-family:'Cinzel',serif;font-size:9px;
+    letter-spacing:0.06em;text-transform:uppercase;cursor:pointer;flex-shrink:0;`;
+  btn.onclick = () => { if (currentQuest) runDemo(); };
+  bar.appendChild(btn);
+}
+
+// ── UTILS ─────────────────────────────
+function escHtml(s) {
+  if (!s) return '';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── INIT ─────────────────────────────
+window.addEventListener('load', () => {
+  initAlt1();
+  maybeShowDemoBtn();
+});
+</script>
+</body>
+</html>

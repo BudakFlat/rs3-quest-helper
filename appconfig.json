@@ -1,0 +1,18 @@
+{
+  "name": "Quest Helper",
+  "description": "Reads your chatbox during quests and highlights the correct dialogue option to continue the quest.",
+  "author": "Rimba Scape",
+  "version": "1.0.0",
+  "index": "index.html",
+  "iconurl": "icon.png",
+  "permissions": [
+    "pixel",
+    "overlay",
+    "gamestate"
+  ],
+  "activators": [
+    {
+      "type": "alt1pressed"
+    }
+  ]
+}
